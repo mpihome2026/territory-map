@@ -167,14 +167,6 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "485028229298",
   appId: "1:485028229298:web:aa5feb67e10a17e4e059ab"
 };
-/* Example:
-const FIREBASE_CONFIG = {
-  apiKey: "AIza...",
-  authDomain: "your-project.firebaseapp.com",
-  databaseURL: "https://your-project-default-rtdb.firebaseio.com",
-  projectId: "your-project",
-  appId: "1:123:web:abc"
-};
 */
 const MANAGER_EMAIL = "";   // optional: pre-fills the login box
 /* ===================================================================== */
@@ -183,10 +175,10 @@ const GEO = {"viewBox":[0,0,1000,1031.2],"regions":[{"id":"US-AL","code":"AL","n
 
 const DEFAULT_DATA = (() => {
   const people = {
-    jim:    {group:'sales', name:'Jim Churchill',  role:'District Manager', color:'#c8312f', phone:'', email:'', order:1},
-    holden: {group:'sales', name:'Holden Gibler',  role:'Sales Engineer',   color:'#f5d90a', phone:'', email:'', order:2},
-    david:  {group:'sales', name:'David Torres',   role:'Sales Engineer',   color:'#1f8a4c', phone:'', email:'', order:3},
-    jacob:  {group:'sales', name:'Jacob Willett',  role:'Sales Engineer',   color:'#0b6aad', phone:'', email:'', order:4},
+    jim:    {group:'sales', name:'Jim Churchill',  role:'District Manager', color:'#c8312f', phone:'', email:'jim.churchill@mpihome.com', order:1},
+    holden: {group:'sales', name:'Holden Gibler',  role:'Sales Engineer',   color:'#f5d90a', phone:'', email:'holden.gibler@mpihome.com', order:2},
+    david:  {group:'sales', name:'David Torres',   role:'Sales Engineer',   color:'#1f8a4c', phone:'', email:'david.torres@mpihome.com', order:3},
+    jacob:  {group:'sales', name:'Jacob Willett',  role:'Sales Engineer',   color:'#0b6aad', phone:'', email:'jacob.willett@mpihome.com', order:4},
     w5:     {group:'rep',   name:'W5 Engineering', role:'External Rep',     color:'#c8312f', phone:'', email:'', order:1},
     base8:  {group:'rep',   name:'Base 8',         role:'External Rep',     color:'#1b8fc0', phone:'', email:'', order:2},
     exs:    {group:'rep',   name:'EXS Systems',    role:'External Rep',     color:'#ef6b3a', phone:'', email:'', order:3},
@@ -529,8 +521,18 @@ async function startLive(){
   auth.onAuthStateChanged(user => {
     isManager = !!user; brush = undefined;
     if (user && latest === null) seed();
+    if (user && latest) fillMissingEmails();
     render();
   });
+}
+// Adds the default emails to people who don't have one yet (never overwrites an email the manager typed)
+function fillMissingEmails(){
+  const updates = {};
+  for (const [id, p] of Object.entries(DEFAULT_DATA.people)){
+    const cur = data.people?.[id];
+    if (cur && !cur.email && p.email){ updates[`people/${id}/email`] = p.email; cur.email = p.email; }
+  }
+  if (Object.keys(updates).length) saveMany(updates);
 }
 function seed(){ const d = structuredClone(DEFAULT_DATA); d.updated = stamp(); rootRef.set(d).then(() => toast('Map initialized')).catch(()=>{}); }
 
