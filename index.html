@@ -483,6 +483,7 @@ $('#pDelete').onclick = () => {
   delete data.people[editing]; if (brush === editing) brush = undefined;
   saveMany(updates); $('#personDlg').close(); render();
 };
+$('#addPerson').onclick = () => openPerson(null);
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
 
 /* ---------------- persistence ---------------- */
