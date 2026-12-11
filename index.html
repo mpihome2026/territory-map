@@ -57,6 +57,9 @@ aside{display:flex;flex-direction:column;gap:16px}
 .sw{width:18px;height:18px;border-radius:4px;flex:none;border:1px solid rgba(0,0,0,.25);margin-top:1px}
 .li .nm{font-weight:600}
 .li .rl{color:var(--muted);font-size:12.5px}
+.li .em{font-size:12.5px;overflow-wrap:anywhere}
+.li .em a{color:var(--accent);text-decoration:none}
+.li .em a:hover{text-decoration:underline}
 .li .ct{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap;padding-top:2px}
 .li .regs{color:var(--muted);font-size:12px;margin-top:2px}
 .li .edit{margin-left:4px;border:0;background:transparent;cursor:pointer;color:var(--accent);font-size:12.5px;padding:2px 4px}
@@ -225,6 +228,8 @@ function ownerOf(regionId, v = view){
   const pid = data.assign?.[v]?.[regionId];
   return pid && data.people?.[pid] ? pid : null;
 }
+// A person's email: the one saved in the map, or the built-in default if none was entered
+function emailOf(pid){ const p = data.people?.[pid]; return p ? (p.email || DEFAULT_DATA.people[pid]?.email || '') : ''; }
 function textColorFor(hex){
   const m = /^#?([0-9a-f]{6})$/i.exec(hex||''); if (!m) return '#111';
   const n = parseInt(m[1],16), r=(n>>16)&255, g=(n>>8)&255, b=n&255;
@@ -383,7 +388,7 @@ function personBlock(label, v, regionId){
   h += p ? `<div class="v"><span class="sw" style="background:${esc(p.color)}"></span>${esc(p.name)}</div>
             ${p.role ? `<div class="c" style="color:var(--muted)">${esc(p.role)}</div>` : ''}
             ${p.phone ? `<div class="c"><a href="tel:${esc(p.phone)}">${esc(p.phone)}</a></div>` : ''}
-            ${p.email ? `<div class="c"><a href="mailto:${esc(p.email)}">${esc(p.email)}</a></div>` : ''}`
+            ${emailOf(pid) ? `<div class="c"><a href="mailto:${esc(emailOf(pid))}">${esc(emailOf(pid))}</a></div>` : ''}`
          : `<div class="v empty">${v==='sales' ? 'No assigned sales engineer' : 'No external rep assigned'}</div>`;
   if (isManager){
     h += `<select data-assign="${v}" aria-label="Change ${label}"><option value="">— ${v==='sales'?'Open / unassigned':'No external rep'} —</option>` +
@@ -409,6 +414,7 @@ function renderLegend(){
   let h = list.map(([id,p]) => `<li class="li ${active(id)?'active':''}" data-id="${esc(id)}">
       <span class="sw" style="background:${esc(p.color)}"></span>
       <div style="min-width:0"><div class="nm">${esc(p.name)}</div><div class="rl">${esc(p.role||'')}</div>
+      ${emailOf(id) ? `<div class="em"><a href="mailto:${esc(emailOf(id))}">${esc(emailOf(id))}</a></div>` : ''}
       ${highlight===id && regs[id] ? `<div class="regs">${regs[id].join(', ')}</div>` : ''}</div>
       <span class="ct">${counts[id]||0}</span>
       ${isManager ? `<button class="edit" data-edit="${esc(id)}" aria-label="Edit ${esc(p.name)}">Edit</button>` : ''}
@@ -420,6 +426,7 @@ function renderLegend(){
       <span class="ct">${counts._none||0}</span></li>`;
   $('#legend').innerHTML = h;
   $('#legend').querySelectorAll('.li').forEach(li => li.onclick = e => {
+    if (e.target.closest('a')) return; // email link: just open the email
     if (e.target.dataset.edit){ openPerson(e.target.dataset.edit); return; }
     const id = li.dataset.id || null;
     if (isManager){ brush = brush === id ? undefined : id; highlight = null; }
@@ -515,6 +522,7 @@ async function startLive(){
     else { data = structuredClone(DEFAULT_DATA); if (isManager) seed(); }
     if (selected && !regionById[selected]) selected = null;
     if (brush && !data.people[brush]) brush = undefined;
+    if (isManager && latest) fillMissingEmails();
     render();
   }, err => { $('#banner').className = 'banner'; $('#banner').textContent = 'Could not load the shared map: ' + err.message; });
   auth.onAuthStateChanged(user => {
